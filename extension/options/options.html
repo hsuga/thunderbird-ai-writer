@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Local AI Mail Writer 設定</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Local AI Mail Writer 設定</h1>
+      <p class="subtitle">ローカルCLI（Claude / Codex / Antigravity）を使った Thunderbird メール作成支援の設定</p>
+    </header>
+
+    <section class="card">
+      <h2>1. 接続＆CLI検出テスト</h2>
+      <p class="desc">Native Messaging Host との通信と、各ローカル CLI のインストール状況を確認します。</p>
+      <div class="test-bar">
+        <button id="btn-health-check" type="button" class="btn-primary">接続＆CLI検出テストを実行</button>
+        <span id="health-status" class="status-text"></span>
+      </div>
+      <div id="cli-status-list" class="cli-status-list"></div>
+    </section>
+
+    <form id="settings-form">
+      <section class="card">
+        <h2>2. 基本設定</h2>
+
+        <div class="field">
+          <label for="provider">デフォルトで使用する AI CLI</label>
+          <select id="provider">
+            <option value="claude">Claude Code (claude)</option>
+            <option value="codex">OpenAI Codex (codex)</option>
+            <option value="antigravity">Antigravity (agy)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="defaultTone">デフォルトの文体</label>
+          <select id="defaultTone">
+            <option value="business">ビジネス敬語（標準）</option>
+            <option value="polite">丁寧・柔らかめ</option>
+            <option value="casual">カジュアル</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="senderNameHint">自分の名前・肩書きのヒント（任意）</label>
+          <input id="senderNameHint" type="text" placeholder="例：山田太郎（株式会社〇〇 開発部）" />
+        </div>
+
+        <div class="field">
+          <label for="generateShortcutDisplay">生成実行のショートカットキー</label>
+          <div class="shortcut-row">
+            <input
+              id="generateShortcutDisplay"
+              type="text"
+              readonly
+              class="shortcut-input"
+              placeholder="クリックしてキーを押してください"
+            />
+            <button id="btn-shortcut-reset" type="button" class="btn-secondary">デフォルトに戻す</button>
+            <button id="btn-shortcut-clear" type="button" class="btn-secondary">無効化</button>
+          </div>
+          <p class="field-hint">
+            入力欄をクリックし、割り当てたいキー（例：<code>Alt + Enter</code>、<code>Ctrl + Shift + Enter</code> など）を押してください。
+          </p>
+          <p id="shortcut-warning" class="warning-text" hidden></p>
+        </div>
+
+        <div class="field checkbox-field">
+          <label>
+            <input id="autoShowBar" type="checkbox" />
+            メール作成画面を開いたときに AI 作成バーを自動表示する
+          </label>
+        </div>
+
+        <div class="field checkbox-field">
+          <label>
+            <input id="generateSubjectWhenEmpty" type="checkbox" />
+            新規作成時に件名が空なら件名も自動生成して入力する
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. 返信時の過去やり取り（コンテキスト）設定</h2>
+
+        <div class="field checkbox-field">
+          <label>
+            <input id="includeThreadHistory" type="checkbox" />
+            返信・転送時に過去のやり取り（スレッド履歴）を AI に渡す
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="maxThreadMessages">遡る最大メール通数</label>
+            <input id="maxThreadMessages" type="number" min="1" max="20" />
+          </div>
+          <div class="field">
+            <label for="maxContextChars">過去メールの最大文字数</label>
+            <input id="maxContextChars" type="number" min="1000" max="30000" step="500" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. 各 CLI の詳細設定（任意）</h2>
+        <p class="desc">実行パスを空欄にすると Windows / macOS の標準インストール先から自動検出します。</p>
+
+        <div class="cli-block">
+          <h3>Claude Code (<code>claude</code>)</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="claude-path">実行パス</label>
+              <input id="claude-path" type="text" placeholder="自動検出" />
+            </div>
+            <div class="field">
+              <label for="claude-model">モデル（任意）</label>
+              <input id="claude-model" type="text" placeholder="例: sonnet" />
+            </div>
+            <div class="field">
+              <label for="claude-args">追加引数（任意）</label>
+              <input id="claude-args" type="text" placeholder="例: --effort low" />
+            </div>
+          </div>
+        </div>
+
+        <div class="cli-block">
+          <h3>OpenAI Codex (<code>codex</code>)</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="codex-path">実行パス</label>
+              <input id="codex-path" type="text" placeholder="自動検出" />
+            </div>
+            <div class="field">
+              <label for="codex-model">モデル（任意）</label>
+              <input id="codex-model" type="text" placeholder="例: gpt-5" />
+            </div>
+            <div class="field">
+              <label for="codex-args">追加引数（任意）</label>
+              <input id="codex-args" type="text" placeholder="" />
+            </div>
+          </div>
+        </div>
+
+        <div class="cli-block">
+          <h3>Antigravity (<code>agy</code>)</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="antigravity-path">実行パス</label>
+              <input id="antigravity-path" type="text" placeholder="自動検出" />
+            </div>
+            <div class="field">
+              <label for="antigravity-model">モデル（任意）</label>
+              <input id="antigravity-model" type="text" placeholder="" />
+            </div>
+            <div class="field">
+              <label for="antigravity-args">追加引数（任意）</label>
+              <input id="antigravity-args" type="text" placeholder="" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="timeoutSec">CLI タイムアウト（秒）</label>
+            <input id="timeoutSec" type="number" min="15" max="300" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="customSystemPrompt">追加システム指示（任意）</label>
+          <textarea id="customSystemPrompt" rows="3" placeholder="例：社外向けメールでは必ず冒頭に『いつも大変お世話になっております。』を入れる"></textarea>
+        </div>
+      </section>
+
+      <div class="footer-actions">
+        <button type="submit" class="btn-primary">設定を保存</button>
+        <span id="save-status" class="status-text"></span>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

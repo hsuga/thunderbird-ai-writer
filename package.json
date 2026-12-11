@@ -1,0 +1,20 @@
+{
+  "name": "thunderbird-ai-writer",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "hsuga",
+  "description": "Thunderbird MailExtension powered by local AI CLIs (Claude, Codex, Antigravity)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hsuga/thunderbird-ai-writer.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build-xpi.mjs"
+  }
+}

@@ -1,0 +1,4 @@
+/* Reserve bottom space in Thunderbird compose editor so the floating AI bar doesn't cover the last lines */
+html.tb-ai-writer-open body {
+  padding-bottom: 132px !important;
+}
