@@ -12,12 +12,12 @@ $ManifestPath = Join-Path $ManifestDir "$HostName.json"
 
 if (Test-Path $RegKeyPath) {
   Remove-Item -Path $RegKeyPath -Recurse -Force
-  Write-Host "レジストリキーを削除しました: $RegKeyPath"
+  Write-Host "Removed registry key: $RegKeyPath"
 }
 
 if (Test-Path $ManifestPath) {
   Remove-Item -Path $ManifestPath -Force
-  Write-Host "マニフェストを削除しました: $ManifestPath"
+  Write-Host "Removed manifest: $ManifestPath"
 }
 
-Write-Host "アンインストールが完了しました。" -ForegroundColor Green
+Write-Host "Uninstall completed." -ForegroundColor Green

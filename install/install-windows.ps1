@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   Registers the Thunderbird Local AI Writer Native Messaging Host for the current Windows user.
@@ -18,7 +18,7 @@ $NativeHostDir = Join-Path $RepoRoot "native-host"
 $HostScript = Join-Path $NativeHostDir "host.mjs"
 
 if (-not (Test-Path $HostScript)) {
-  throw "host.mjs が見つかりません: $HostScript"
+  throw "host.mjs not found: $HostScript"
 }
 
 if ([string]::IsNullOrWhiteSpace($NodePath)) {
@@ -27,13 +27,13 @@ if ([string]::IsNullOrWhiteSpace($NodePath)) {
     $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
   }
   if ($null -eq $nodeCmd) {
-    throw "Node.js (node.exe) が見つかりませんでした。Node.js をインストールするか -NodePath で指定してください。"
+    throw "Node.js (node.exe) not found. Please install Node.js or pass -NodePath."
   }
   $NodePath = $nodeCmd.Source
 }
 
 if (-not (Test-Path $NodePath)) {
-  throw "指定された Node.js パスが存在しません: $NodePath"
+  throw "Specified Node.js path does not exist: $NodePath"
 }
 
 $LauncherPath = Join-Path $NativeHostDir "host.cmd"
@@ -63,7 +63,7 @@ if (-not (Test-Path $RegKeyPath)) {
 Set-ItemProperty -Path $RegKeyPath -Name "(Default)" -Value $ManifestPath
 
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host "Thunderbird Local AI Writer Native Host を登録しました。" -ForegroundColor Green
+Write-Host "Thunderbird Local AI Writer Native Host registered." -ForegroundColor Green
 Write-Host "  Node.js   : $NodePath"
 Write-Host "  Launcher  : $LauncherPath"
 Write-Host "  Manifest  : $ManifestPath"
