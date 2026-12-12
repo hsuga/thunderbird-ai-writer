@@ -35,31 +35,44 @@ fi
 
 LAUNCHER_PATH="$NATIVE_HOST_DIR/host.sh"
 cat > "$LAUNCHER_PATH" <<EOF
-#!/usr/bin/env bash
+#!/bin/bash
 exec "$NODE_PATH" "$HOST_SCRIPT" "\$@"
 EOF
 chmod +x "$LAUNCHER_PATH"
 chmod +x "$HOST_SCRIPT"
 
-MANIFEST_DIR="$HOME/Library/Application Support/Mozilla/NativeMessagingHosts"
-mkdir -p "$MANIFEST_DIR"
-MANIFEST_PATH="$MANIFEST_DIR/$HOST_NAME.json"
+MANIFEST_JSON="$("$NODE_PATH" -e '
+const [name, launcherPath, extensionId] = process.argv.slice(1);
+console.log(JSON.stringify({
+  name,
+  description: "Thunderbird Local AI Writer Native Messaging Host (Codex / Claude / Antigravity)",
+  path: launcherPath,
+  type: "stdio",
+  allowed_extensions: [extensionId],
+}, null, 2));
+' "$HOST_NAME" "$LAUNCHER_PATH" "$EXTENSION_ID")"
 
-cat > "$MANIFEST_PATH" <<EOF
-{
-  "name": "$HOST_NAME",
-  "description": "Thunderbird Local AI Writer Native Messaging Host (Codex / Claude / Antigravity)",
-  "path": "$LAUNCHER_PATH",
-  "type": "stdio",
-  "allowed_extensions": [
-    "$EXTENSION_ID"
-  ]
-}
-EOF
+# macOS の Thunderbird はユーザー領域の Native Messaging マニフェストを
+# ~/Library/Mozilla/NativeMessagingHosts から読み込む（Firefox の Application Support 配下とは異なる）。
+# 互換性のため両方に配置する。
+MANIFEST_DIRS=(
+  "$HOME/Library/Mozilla/NativeMessagingHosts"
+  "$HOME/Library/Application Support/Mozilla/NativeMessagingHosts"
+)
+
+INSTALLED_MANIFESTS=()
+for dir in "${MANIFEST_DIRS[@]}"; do
+  mkdir -p "$dir"
+  manifest_path="$dir/$HOST_NAME.json"
+  printf '%s\n' "$MANIFEST_JSON" > "$manifest_path"
+  INSTALLED_MANIFESTS+=("$manifest_path")
+done
 
 echo "============================================================"
 echo "Thunderbird Local AI Writer Native Host を登録しました。"
 echo "  Node.js   : $NODE_PATH"
 echo "  Launcher  : $LAUNCHER_PATH"
-echo "  Manifest  : $MANIFEST_PATH"
+for manifest_path in "${INSTALLED_MANIFESTS[@]}"; do
+  echo "  Manifest  : $manifest_path"
+done
 echo "============================================================"
