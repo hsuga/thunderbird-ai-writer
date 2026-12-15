@@ -1,10 +1,10 @@
 {
   "manifest_version": 2,
   "name": "Local AI Mail Writer",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "author": "hsuga",
   "homepage_url": "https://github.com/hsuga/thunderbird-ai-writer",
-  "description": "ローカルCLI（Codex / Claude / Antigravity）を使ってThunderbirdのメール作成・返信・推敲をAI支援する拡張機能",
+  "description": "ローカルCLI（Codex / Claude / Antigravity）を使ってThunderbirdのメール作成・返信・推敲・受信メールの翻訳・要約をAI支援する拡張機能",
   "browser_specific_settings": {
     "gecko": {
       "id": "local-ai-writer@hsuga.github.io",
@@ -19,6 +19,7 @@
   "permissions": [
     "compose",
     "messagesRead",
+    "messagesModify",
     "accountsRead",
     "storage",
     "nativeMessaging",
@@ -30,6 +31,10 @@
   "compose_action": {
     "default_icon": "icons/icon.svg",
     "default_title": "AIメール作成バーを表示 / 非表示"
+  },
+  "message_display_action": {
+    "default_icon": "icons/icon.svg",
+    "default_title": "AI翻訳・要約バーを表示 / 非表示"
   },
   "options_ui": {
     "page": "options/options.html",

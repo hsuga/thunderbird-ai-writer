@@ -1,3 +1,5 @@
+import { OUTPUT_LANGUAGES } from "./defaults.js";
+
 const TONE_DESCRIPTIONS = {
   business: "日本のビジネスメールとして自然で丁寧な敬語（です・ます調、適切な挨拶・結び）",
   polite: "丁寧で親しみやすい敬語（硬すぎないです・ます調）",
@@ -186,4 +188,122 @@ export function parseGeneratedOutput(text, expectSubject = false) {
     };
   }
   return { subject: null, body: cleaned };
+}
+
+/**
+ * Resolves configured language code & custom input into display label and prompt name.
+ */
+export function resolveOutputLanguage(langCode = "ja", customLang = "", { allowAuto = false } = {}) {
+  if (allowAuto && langCode === "auto") {
+    return {
+      code: "auto",
+      label: "元のメールと同じ言語",
+      promptName: "",
+    };
+  }
+
+  if (langCode === "custom") {
+    const trimmed = String(customLang || "").trim();
+    if (trimmed) {
+      return {
+        code: "custom",
+        label: trimmed,
+        promptName: trimmed,
+      };
+    }
+  }
+
+  const matched = OUTPUT_LANGUAGES.find((item) => item.id === langCode && item.id !== "custom");
+  if (matched) {
+    return {
+      code: matched.id,
+      label: matched.label,
+      promptName: matched.promptName,
+    };
+  }
+
+  return {
+    code: "ja",
+    label: "日本語",
+    promptName: "日本語",
+  };
+}
+
+function formatReceivedMessageBlock(message = {}, maxChars = 12000) {
+  const metaLines = [];
+  if (message.date) metaLines.push(`日時: ${message.date}`);
+  if (message.author) metaLines.push(`差出人: ${message.author}`);
+  if (message.recipients) metaLines.push(`宛先: ${message.recipients}`);
+  if (message.subject) metaLines.push(`件名: ${message.subject}`);
+
+  const rawBody = String(message.body || "").replace(/\r\n/g, "\n").trim();
+  const body =
+    rawBody.length > maxChars ? rawBody.slice(0, maxChars - 20) + "\n...(以下省略)" : rawBody;
+
+  const parts = [];
+  if (metaLines.length > 0) {
+    parts.push(`【受信メール情報】\n${metaLines.join("\n")}`);
+  }
+  parts.push(`【受信メール本文】\n${body || "（本文なし）"}`);
+  return parts.join("\n\n");
+}
+
+/**
+ * Builds a prompt to translate a received email into the configured target language.
+ */
+export function buildTranslatePrompt({ message = {}, settings = {} }) {
+  const lang = resolveOutputLanguage(settings.translateTargetLang, settings.translateCustomLang, {
+    allowAuto: false,
+  });
+  const maxChars = Math.max(Number(settings.maxContextChars) || 6000, 12000);
+  const hasSubject = Boolean(message.subject && String(message.subject).trim());
+
+  const rules = [
+    "あなたは正確で自然な翻訳を行うメール翻訳アシスタントです。",
+    `以下の受信メールを「${lang.promptName}」に翻訳してください。`,
+    "",
+    "【厳守ルール】",
+    `- 出力はすべて「${lang.promptName}」で返してください。`,
+    "- 翻訳結果のみを出力してください。前置き（「承知しました」「以下が翻訳です」等）や後書き、Markdownのコードブロック（```）は一切含めないでください。",
+    "- ローカルファイルの読み書きや外部ツールの実行は行わないでください。",
+    "- 原文の意味・ニュアンス・段落構成・箇条書き・日時・数値・URL・固有名詞を正確に保持してください。",
+    hasSubject
+      ? "- 件名がある場合は、1行目に翻訳した件名（例: `件名: ...` や出力言語に応じた自然な件名ラベル）を出力し、1行空けて本文の翻訳を出力してください。"
+      : "- 本文の翻訳のみを出力してください。",
+  ];
+
+  const sections = [rules.join("\n"), formatReceivedMessageBlock(message, maxChars)];
+  return sections.join("\n\n");
+}
+
+/**
+ * Builds a prompt to summarize a received email in the configured target language.
+ */
+export function buildSummarizePrompt({ message = {}, settings = {} }) {
+  const lang = resolveOutputLanguage(settings.summarizeTargetLang, settings.summarizeCustomLang, {
+    allowAuto: true,
+  });
+  const maxChars = Math.max(Number(settings.maxContextChars) || 6000, 12000);
+  const langInstruction =
+    lang.code === "auto"
+      ? "元のメールと同じ言語で要約を出力してください。"
+      : `出力はすべて「${lang.promptName}」で記述してください。`;
+
+  const rules = [
+    "あなたはメールの要点を素早く的確に整理する要約アシスタントです。",
+    "以下の受信メールを読み、重要なポイントを分かりやすく要約してください。",
+    "",
+    "【厳守ルール】",
+    `- ${langInstruction}`,
+    "- 要約結果のみを出力してください。前置き（「承知しました」「以下が要約です」等）や後書き、Markdownのコードブロック（```）は一切含めないでください。",
+    "- ローカルファイルの読み書きや外部ツールの実行は行わないでください。",
+    "- 以下の構成で簡潔にまとめてください（見出しも出力言語に合わせて自然に表記してください）：",
+    "  1. 概要（1〜2文で結論や全体像を簡潔に）",
+    "  2. 主なポイント（箇条書きで 3〜5 点）",
+    "  3. 必要なアクション・期限（返信・対応・締切などがある場合のみ記載）",
+    "- 原文にない推測や補足は加えず、事実ベースで正確にまとめてください。",
+  ];
+
+  const sections = [rules.join("\n"), formatReceivedMessageBlock(message, maxChars)];
+  return sections.join("\n\n");
 }

@@ -182,3 +182,50 @@ export async function collectComposeContext(tabId, options = {}) {
 
   return context;
 }
+
+/**
+ * Collects metadata and plain text body for the currently displayed message in a tab.
+ */
+export async function collectDisplayedMessage(tabId, fallbackBody = "") {
+  const cleanFallback = String(fallbackBody || "").replace(/\r\n/g, "\n").trim();
+
+  if (tabId != null && browser.messageDisplay) {
+    try {
+      let displayed = null;
+      if (typeof browser.messageDisplay.getDisplayedMessage === "function") {
+        displayed = await browser.messageDisplay.getDisplayedMessage(tabId);
+      } else if (typeof browser.messageDisplay.getDisplayedMessages === "function") {
+        const res = await browser.messageDisplay.getDisplayedMessages(tabId);
+        if (Array.isArray(res)) {
+          displayed = res[0] || null;
+        } else if (Array.isArray(res?.messages)) {
+          displayed = res.messages[0] || null;
+        }
+      }
+
+      if (displayed?.id != null) {
+        const summary = await fetchMessageSummary(displayed.id);
+        if (summary) {
+          return {
+            ...summary,
+            body: summary.body || cleanFallback,
+          };
+        }
+      }
+    } catch (err) {
+      console.warn("[Local AI Mail Writer] Failed to collect displayed message:", err);
+    }
+  }
+
+  return {
+    id: null,
+    headerMessageId: "",
+    date: "",
+    timestamp: 0,
+    author: "",
+    recipients: "",
+    subject: "",
+    body: cleanFallback,
+    referenceIds: [],
+  };
+}

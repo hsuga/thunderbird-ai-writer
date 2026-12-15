@@ -1,6 +1,12 @@
 import { NATIVE_HOST_NAME, mergeSettings } from "../shared/defaults.js";
-import { buildEmailPrompt, parseGeneratedOutput } from "../shared/prompt-builder.js";
-import { collectComposeContext } from "./context-collector.js";
+import {
+  buildEmailPrompt,
+  buildSummarizePrompt,
+  buildTranslatePrompt,
+  parseGeneratedOutput,
+  resolveOutputLanguage,
+} from "../shared/prompt-builder.js";
+import { collectComposeContext, collectDisplayedMessage } from "./context-collector.js";
 
 let nativePort = null;
 const pendingRequests = new Map();
@@ -104,6 +110,37 @@ async function registerComposeScripts() {
 
 registerComposeScripts();
 
+// Register message display script for received emails (3-pane preview & message tabs)
+async function registerMessageDisplayScripts() {
+  if (!browser.messageDisplayScripts?.register) return;
+  try {
+    await browser.messageDisplayScripts.register({
+      css: [{ file: "/reader/message-bar.css" }],
+      js: [{ file: "/reader/message-bar.js" }],
+    });
+  } catch (err) {
+    console.error("[Local AI Mail Writer] Failed to register messageDisplayScripts:", err);
+  }
+}
+
+registerMessageDisplayScripts();
+
+// Toggle AI reader bar when message header toolbar button is clicked
+if (browser.messageDisplayAction?.onClicked) {
+  browser.messageDisplayAction.onClicked.addListener(async (tab) => {
+    try {
+      await browser.tabs.sendMessage(tab.id, { type: "TOGGLE_READER_BAR" });
+    } catch {
+      try {
+        await browser.tabs.insertCSS(tab.id, { file: "/reader/message-bar.css" });
+        await browser.tabs.executeScript(tab.id, { file: "/reader/message-bar.js" });
+      } catch (injectErr) {
+        console.error("[Local AI Mail Writer] Failed to inject reader bar:", injectErr);
+      }
+    }
+  });
+}
+
 // Toggle AI bar when toolbar button is clicked
 browser.composeAction.onClicked.addListener(async (tab) => {
   try {
@@ -161,6 +198,71 @@ browser.runtime.onMessage.addListener((message, sender) => {
         }
       }
       return { settings, contextMeta };
+    })();
+  }
+
+  if (message.type === "GET_READER_INIT_STATE") {
+    return (async () => {
+      const settings = await getSettings();
+      return { settings };
+    })();
+  }
+
+  if (message.type === "OPEN_OPTIONS") {
+    if (browser.runtime?.openOptionsPage) {
+      return browser.runtime.openOptionsPage().then(() => ({ ok: true }));
+    }
+    return Promise.resolve({ ok: false });
+  }
+
+  if (message.type === "ANALYZE_MESSAGE") {
+    return (async () => {
+      const action = message.action === "summarize" ? "summarize" : "translate";
+      const tabId = sender.tab?.id;
+      const settings = await getSettings();
+      const provider = message.provider || settings.provider || "claude";
+
+      const msgData = await collectDisplayedMessage(tabId, message.fallbackBody || "");
+      if (!msgData.body && !msgData.subject) {
+        return {
+          ok: false,
+          error: "受信メールの本文を取得できませんでした。",
+        };
+      }
+
+      const prompt =
+        action === "summarize"
+          ? buildSummarizePrompt({ message: msgData, settings })
+          : buildTranslatePrompt({ message: msgData, settings });
+
+      const resolvedLang =
+        action === "summarize"
+          ? resolveOutputLanguage(settings.summarizeTargetLang, settings.summarizeCustomLang, {
+              allowAuto: true,
+            })
+          : resolveOutputLanguage(settings.translateTargetLang, settings.translateCustomLang, {
+              allowAuto: false,
+            });
+
+      const cliConfig = settings.cliConfigs?.[provider] || {};
+      const requestId = message.requestId || `${action}-${Date.now()}`;
+
+      const result = await sendNativeRequest({
+        action: "generate",
+        requestId,
+        provider,
+        prompt,
+        config: cliConfig,
+        timeoutMs: (Number(settings.timeoutSec) || 120) * 1000,
+      });
+
+      return {
+        ok: true,
+        action,
+        text: String(result.text || "").trim(),
+        provider: result.provider,
+        targetLanguage: resolvedLang.label,
+      };
     })();
   }
 

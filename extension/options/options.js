@@ -27,6 +27,11 @@ function updateShortcutUi(shortcutStr) {
   }
 }
 
+function updateCustomLangVisibility() {
+  $("translateCustomLang").hidden = $("translateTargetLang").value !== "custom";
+  $("summarizeCustomLang").hidden = $("summarizeTargetLang").value !== "custom";
+}
+
 function fillForm(settings) {
   $("provider").value = settings.provider;
   $("defaultTone").value = settings.defaultTone;
@@ -37,7 +42,13 @@ function fillForm(settings) {
       : DEFAULT_GENERATE_SHORTCUT
   );
   $("autoShowBar").checked = settings.autoShowBar !== false;
+  $("autoShowReaderBar").checked = settings.autoShowReaderBar !== false;
   $("generateSubjectWhenEmpty").checked = Boolean(settings.generateSubjectWhenEmpty);
+  $("translateTargetLang").value = settings.translateTargetLang || "ja";
+  $("translateCustomLang").value = settings.translateCustomLang || "";
+  $("summarizeTargetLang").value = settings.summarizeTargetLang || "ja";
+  $("summarizeCustomLang").value = settings.summarizeCustomLang || "";
+  updateCustomLangVisibility();
   $("includeThreadHistory").checked = settings.includeThreadHistory !== false;
   $("maxThreadMessages").value = settings.maxThreadMessages;
   $("maxContextChars").value = settings.maxContextChars;
@@ -58,7 +69,12 @@ function readForm() {
     senderNameHint: $("senderNameHint").value.trim(),
     generateShortcut: currentShortcut,
     autoShowBar: $("autoShowBar").checked,
+    autoShowReaderBar: $("autoShowReaderBar").checked,
     generateSubjectWhenEmpty: $("generateSubjectWhenEmpty").checked,
+    translateTargetLang: $("translateTargetLang").value,
+    translateCustomLang: $("translateCustomLang").value.trim(),
+    summarizeTargetLang: $("summarizeTargetLang").value,
+    summarizeCustomLang: $("summarizeCustomLang").value.trim(),
     includeThreadHistory: $("includeThreadHistory").checked,
     maxThreadMessages: Math.max(1, Number($("maxThreadMessages").value) || 5),
     maxContextChars: Math.max(1000, Number($("maxContextChars").value) || 6000),
@@ -193,5 +209,8 @@ $("btn-shortcut-reset").addEventListener("click", () => {
 $("btn-shortcut-clear").addEventListener("click", () => {
   updateShortcutUi("");
 });
+
+$("translateTargetLang").addEventListener("change", updateCustomLangVisibility);
+$("summarizeTargetLang").addEventListener("change", updateCustomLangVisibility);
 
 loadSettings();

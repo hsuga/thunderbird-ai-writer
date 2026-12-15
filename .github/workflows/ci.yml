@@ -25,6 +25,7 @@ jobs:
       - name: 構文チェック
         run: |
           node --check extension/compose/compose-bar.js
+          node --check extension/reader/message-bar.js
           node --check extension/background/background.js
           node --check extension/background/context-collector.js
           node --check extension/options/options.js

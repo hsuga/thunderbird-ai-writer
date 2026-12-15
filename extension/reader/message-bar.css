@@ -1,0 +1,13 @@
+/* Reserve top space in Thunderbird message display pane so the floating AI reader bar doesn't cover the first lines */
+html.tb-ai-reader-open body {
+  padding-top: 64px !important;
+}
+
+@media print {
+  #tb-ai-reader-root {
+    display: none !important;
+  }
+  html.tb-ai-reader-open body {
+    padding-top: 0 !important;
+  }
+}
